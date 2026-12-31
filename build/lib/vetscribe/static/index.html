@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VetScribe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3EVS%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f7f5; --panel: #ffffff; --ink: #1c2321; --muted: #66706c; --line: #e3e6e2;
+    --accent: #0f766e; --accent-soft: #e6f2f0; --flag: #b45309; --flag-soft: #fdf3e3;
+    --ok: #15803d; --ok-soft: #e8f5ec; --vet: #1d4ed8; --vet-soft: #e8eefc; --danger: #b91c1c;
+    --hl: #fff4bf; --radius: 10px;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: 14px; color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 12px; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: #c7ccc8; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ghost { border-color: transparent; background: transparent; padding: 4px 8px; color: var(--muted); }
+  button.ghost:hover { color: var(--ink); background: #eef0ed; }
+  input, select, textarea { border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; background: #fff; width: 100%; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  input:disabled, textarea:disabled { background: transparent; border-color: transparent; }
+
+  header.top { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header.top h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  header.top h1 span { color: var(--accent); }
+  .providers { margin-left: auto; display: flex; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #eef0ed; color: var(--muted); white-space: nowrap; }
+  .chip.on { background: var(--accent-soft); color: var(--accent); }
+  .chip.flag { background: var(--flag-soft); color: var(--flag); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.vet { background: var(--vet-soft); color: var(--vet); }
+
+  .layout { display: grid; grid-template-columns: 270px 1fr; min-height: calc(100vh - 53px); }
+  aside { border-right: 1px solid var(--line); padding: 14px; background: var(--panel); }
+  aside button.primary { width: 100%; margin-bottom: 12px; }
+  .enc-item { padding: 9px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; border: 1px solid transparent; }
+  .enc-item:hover { background: #f1f3f0; }
+  .enc-item.active { background: var(--accent-soft); border-color: #cfe5e1; }
+  .enc-item .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .enc-item .m { color: var(--muted); font-size: 12px; margin-top: 3px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+
+  main { padding: 20px 24px 60px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .intro { max-width: 860px; }
+  .intro p { color: var(--muted); line-height: 1.5; margin: 6px 0 16px; }
+  .intake-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .intake-grid h3 { margin: 0 0 6px; font-size: 15px; }
+  .intake-grid p { color: var(--muted); margin: 0 0 12px; font-size: 13px; line-height: 1.45; }
+  .intake-grid textarea { min-height: 150px; resize: vertical; font-size: 13px; }
+  .intake-grid .row { display: flex; gap: 8px; margin-top: 8px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .error { color: var(--danger); font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+
+  .enc-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+  .enc-head h2 { margin: 0; font-size: 19px; }
+  .enc-head .sub { color: var(--muted); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .enc-head .actions { margin-left: auto; display: flex; gap: 8px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+  .tabs button.active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .review { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .section { margin-bottom: 18px; }
+  .section h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .section h4 .soap { color: var(--accent); }
+  .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 4px 4px; border-radius: 8px; }
+  .item:hover { background: #f7f8f6; }
+  .item.selected { background: var(--accent-soft); }
+  .item .dot { width: 9px; height: 9px; border-radius: 50%; margin: 11px 0 0 6px; background: var(--accent); }
+  .item .dot.vet { background: var(--vet); }
+  .item.flagged .dot { background: var(--flag); }
+  .item .reason { grid-column: 2 / 4; color: var(--flag); font-size: 12px; margin: -2px 0 2px 2px; }
+  .item .btns { display: flex; gap: 2px; }
+  .grid-fields { display: grid; gap: 6px; }
+  .vitals-row { grid-template-columns: 1.1fr 1fr .7fr; }
+  .med-row { grid-template-columns: 1.4fr .6fr .8fr .7fr 1fr 1fr; }
+  .med-head { font-size: 11px; color: var(--muted); padding-left: 32px; }
+  .patient { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .patient label { font-size: 11px; color: var(--muted); display: block; }
+  .add { font-size: 12px; color: var(--accent); }
+
+  .transcript { position: sticky; top: 16px; max-height: calc(100vh - 120px); overflow: auto; padding: 12px 14px; }
+  .transcript h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .seg { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; padding: 6px 6px; border-radius: 7px; line-height: 1.45; }
+  .seg .id { color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; padding-top: 2px; }
+  .seg .sp { font-weight: 600; font-size: 12px; color: var(--accent); }
+  .seg .sp.other { color: #7c3aed; }
+  .seg.hl { background: var(--hl); }
+
+  .approve-bar { display: flex; gap: 10px; align-items: center; margin-top: 8px; padding: 12px 14px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); position: sticky; bottom: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.05); }
+  .approve-bar input { max-width: 220px; }
+  .approve-bar .msg { color: var(--muted); font-size: 13px; }
+  .approve-bar .msg.flag { color: var(--flag); }
+
+  .doc { max-width: 760px; line-height: 1.55; padding: 22px 28px; }
+  .doc h1 { font-size: 21px; margin: 0 0 8px; }
+  .doc h2 { font-size: 15px; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .doc p { margin: 4px 0; }
+  .doc ul { margin: 4px 0 8px; padding-left: 20px; }
+  .doc li.todo { list-style: none; margin-left: -20px; }
+  .doc li.todo input { width: auto; margin-right: 8px; }
+  .doc .warn { color: var(--flag); }
+  .doc-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+  .banner { padding: 10px 14px; border-radius: 8px; background: var(--flag-soft); color: var(--flag); margin-bottom: 14px; }
+  .banner.info { background: var(--accent-soft); color: var(--accent); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; } aside { border-right: none; border-bottom: 1px solid var(--line); }
+    .intake-grid, .review { grid-template-columns: 1fr; } .transcript { position: static; max-height: none; }
+  }
+  @media print {
+    header.top, aside, .tabs, .enc-head .actions, .doc-actions, .approve-bar, .no-print { display: none !important; }
+    .layout { display: block; } main { padding: 0; } body { background: #fff; }
+    .card, .doc { border: none; padding: 0; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Vet<span>Scribe</span></h1>
+  <span class="chip">AI drafts. The vet approves.</span>
+  <div class="providers" id="providers"></div>
+</header>
+<div class="layout">
+  <aside>
+    <button class="primary" id="new-btn">+ New consultation</button>
+    <div id="enc-list"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+"use strict";
+const GROUPS = [
+  ["presenting_complaint", "Presenting complaint", "S"],
+  ["history", "History", "S"],
+  ["exam_findings", "Examination", "O"],
+  ["assessment", "Assessment", "A"],
+  ["diagnostics_planned", "Diagnostics", "P"],
+  ["owner_instructions", "Instructions to owner", "P"],
+  ["follow_up", "Follow-up", "P"],
+];
+const MED_FIELDS = [["name", "Drug"], ["dose", "Dose"], ["dose_unit", "Unit"], ["route", "Route"], ["frequency", "Frequency"], ["duration", "Duration"]];
+const PATIENT_FIELDS = [["name", "Name"], ["species", "Species"], ["breed", "Breed"], ["age", "Age"], ["sex", "Sex"], ["neuter_status", "Neuter status"]];
+const STATUS_LABEL = { pending_extraction: "Not extracted", extracting: "Extracting", draft: "Draft", approved: "Approved" };
+
+const state = { health: null, list: [], enc: null, draft: null, dirty: false, tab: "review", selected: null, poll: null };
+
+// ---------- small helpers ----------
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "value") node.value = v;
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return node;
+}
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts);
+  const isJson = (res.headers.get("content-type") || "").includes("json");
+  const body = isJson ? await res.json() : await res.text();
+  if (!res.ok) {
+    const detail = isJson ? body.detail : body;
+    const msg = typeof detail === "string" ? detail : (detail && detail.message) || JSON.stringify(detail);
+    const err = new Error(msg || res.statusText); err.detail = detail; throw err;
+  }
+  return body;
+}
+const jsonOpts = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+const fmtTime = (iso) => iso ? new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+function statusChip(status, flags) {
+  if (status === "approved") return el("span", { class: "chip ok" }, "Approved");
+  if (status === "extracting") return el("span", { class: "chip on" }, "Extracting");
+  if (status === "draft" && flags) return el("span", { class: "chip flag" }, `${flags} to check`);
+  if (status === "draft") return el("span", { class: "chip on" }, "Ready to approve");
+  return el("span", { class: "chip" }, STATUS_LABEL[status] || status);
+}
+
+// Minimal Markdown for our own generated documents (headings, bold, lists, to-dos). Text is escaped first.
+function renderMarkdown(md) {
+  const wrap = el("div");
+  let list = null;
+  const inline = (text) => {
+    const span = el("span");
+    text.split(/(\*\*[^*]+\*\*|⚠ \*check\*[^\n]*)/).forEach((part) => {
+      if (part.startsWith("**") && part.endsWith("**")) span.append(el("strong", {}, part.slice(2, -2)));
+      else if (part.startsWith("⚠")) span.append(el("span", { class: "warn" }, part.replace("*check*", "check")));
+      else if (part) span.append(part);
+    });
+    return span;
+  };
+  for (const line of md.split("\n")) {
+    if (line.startsWith("- ")) {
+      if (!list) { list = el("ul"); wrap.append(list); }
+      if (line.startsWith("- [ ] ")) list.append(el("li", { class: "todo" }, el("label", {}, el("input", { type: "checkbox" }), line.slice(6))));
+      else list.append(el("li", {}, inline(line.slice(2))));
+      continue;
+    }
+    list = null;
+    if (line.startsWith("# ")) wrap.append(el("h1", {}, line.slice(2)));
+    else if (line.startsWith("## ")) wrap.append(el("h2", {}, line.slice(3)));
+    else if (line.trim()) wrap.append(el("p", {}, inline(line)));
+  }
+  return wrap;
+}
+
+// ---------- data ----------
+async function loadHealth() {
+  state.health = await api("/health");
+  const h = state.health, box = document.getElementById("providers");
+  box.replaceChildren(
+    el("span", { class: "chip" + (h.llm ? " on" : ""), title: h.llm || "Set LLM_* in .env" }, h.llm ? "AI: " + h.llm.split(" @ ")[0] : "AI: demo only"),
+    el("span", { class: "chip" + (h.speech_to_text ? " on" : ""), title: h.speech_to_text || "Set STT_* in .env" }, h.speech_to_text ? "Speech-to-text: on" : "Speech-to-text: off"),
+  );
+}
+async function loadList() {
+  state.list = await api("/encounters");
+  const box = document.getElementById("enc-list");
+  if (!state.list.length) { box.replaceChildren(el("div", { class: "empty" }, "No consultations yet.")); return; }
+  box.replaceChildren(...state.list.map((e) => el("div", {
+    class: "enc-item" + (state.enc && state.enc.id === e.id ? " active" : ""),
+    onclick: () => openEncounter(e.id),
+  },
+    el("div", { class: "t" }, e.patient ? `${e.patient}${e.title ? " · " + e.title : ""}` : (e.title || "Untitled consultation")),
+    el("div", { class: "m" }, statusChip(e.status, e.open_flags), fmtTime(e.received_at), el("span", {}, e.intake)),
+  )));
+}
+
+async function openEncounter(id, keepTab = false) {
+  clearTimeout(state.poll);
+  const enc = await api(`/encounters/${id}`);
+  state.enc = enc; state.draft = structuredClone(enc.clinical); state.dirty = false; state.selected = null;
+  if (!keepTab) state.tab = "review";
+  if (enc.status === "extracting") state.poll = setTimeout(() => openEncounter(id, true), 1500);
+  renderEncounter(); loadList();
+}
+
+// ---------- new consultation ----------
+function renderNew() {
+  clearTimeout(state.poll);
+  state.enc = null; loadList();
+  const h = state.health || {};
+  const errBox = (id) => el("div", { class: "error", id });
+  const pasteArea = el("textarea", { placeholder: "Vet: What's the problem with Bruno today?\nOwner: Kal raat se ulti kar raha hai...\nVet: Temperature is 39.4..." });
+  const pasteTitle = el("input", { placeholder: "Title (optional)" });
+  const fileInput = el("input", { type: "file", accept: "audio/*,video/*" });
+  const lang = el("select", {}, el("option", { value: "" }, "Detect language"), el("option", { value: "en" }, "English"), el("option", { value: "hi" }, "Hindi / Hinglish"), el("option", { value: "mr" }, "Marathi"));
+
+  const busy = (btn, on, label) => { btn.disabled = on; btn.textContent = on ? "Working…" : label; };
+  const demoBtn = el("button", { class: "primary", onclick: async () => {
+    busy(demoBtn, true, "Load demo consultation");
+    try { const r = await api("/demo", { method: "POST" }); await openEncounter(r.encounter_id); }
+    catch (e) { document.getElementById("err-demo").textContent = e.message; busy(demoBtn, false, "Load demo consultation"); }
+  } }, "Load demo consultation");
+  const pasteBtn = el("button", { class: "primary", onclick: async () => {
+    if (!pasteArea.value.trim()) return;
+    busy(pasteBtn, true, "Create draft");
+    try { const r = await api("/encounters/transcript", jsonOpts("POST", { text: pasteArea.value, title: pasteTitle.value || null })); await openEncounter(r.encounter_id); }
+    catch (e) { document.getElementById("err-paste").textContent = e.message; busy(pasteBtn, false, "Create draft"); }
+  } }, "Create draft");
+  const audioBtn = el("button", { class: "primary", disabled: !h.speech_to_text, onclick: async () => {
+    if (!fileInput.files[0]) return;
+    busy(audioBtn, true, "Transcribe");
+    const fd = new FormData(); fd.append("file", fileInput.files[0]); if (lang.value) fd.append("language", lang.value);
+    try { const r = await api("/encounters/audio", { method: "POST", body: fd }); await openEncounter(r.encounter_id); }
+    catch (e) { document.getElementById("err-audio").textContent = e.message; busy(audioBtn, false, "Transcribe"); }
+  } }, "Transcribe");
+
+  document.getElementById("main").replaceChildren(el("div", { class: "intro" },
+    el("h2", {}, "New consultation"),
+    el("p", {}, "VetScribe turns a recorded consultation into a SOAP note and a prescription draft. Every fact points back to the transcript lines it came from, gaps are flagged instead of guessed, and nothing goes to the pet parent until a vet approves it."),
+    el("div", { class: "intake-grid" },
+      el("div", { class: "card" }, el("h3", {}, "Try the demo"),
+        el("p", {}, "A fictional Hinglish consultation about a Labrador that ate chicken bones. Uses a recorded AI reply, so it works without any API key."),
+        demoBtn, errBox("err-demo")),
+      el("div", { class: "card" }, el("h3", {}, "Paste a transcript"),
+        el("p", {}, "One line per turn, starting with the speaker: “Vet:” or “Owner:”."),
+        pasteArea, el("div", { class: "row" }, pasteTitle, pasteBtn),
+        h.llm ? null : el("div", { class: "note" }, "No AI model configured: the transcript will be saved without a draft. Set LLM_* in .env."),
+        errBox("err-paste")),
+      el("div", { class: "card" }, el("h3", {}, "Upload a recording"),
+        el("p", {}, "Audio up to 25 MB, transcribed with Whisper. Speakers aren't separated in this mode."),
+        fileInput, el("div", { class: "row" }, lang, audioBtn),
+        h.speech_to_text ? null : el("div", { class: "note" }, "Speech-to-text is off. Set STT_* in .env to enable uploads."),
+        errBox("err-audio")),
+    ),
+    el("p", { class: "note" }, "Omi users: point a private Omi app's Memory Creation Webhook at /omi/conversation and consultations appear here automatically."),
+  ));
+}
+
+// ---------- encounter view ----------
+function markDirty() {
+  if (state.dirty) return;
+  state.dirty = true;
+  const bar = document.getElementById("approve-bar");
+  if (bar) bar.replaceWith(approveBar());
+}
+function setVet(item) { item.source = "vet"; }
+
+function itemRow(item, onRemove, fieldsNode, locked) {
+  const flagged = item.review === "needs_review";
+  const ids = (item.evidence && item.evidence.segment_ids) || [];
+  const row = el("div", {
+    class: "item" + (flagged ? " flagged" : "") + (state.selected === item ? " selected" : ""),
+    onclick: () => { state.selected = item; highlight(ids); document.querySelectorAll(".item.selected").forEach((n) => n.classList.remove("selected")); row.classList.add("selected"); },
+  },
+    el("span", { class: "dot" + (item.source === "vet" ? " vet" : ""), title: item.source === "vet" ? "Entered or confirmed by the vet" : `From the consultation${ids.length ? " (" + ids.join(", ") + ")" : ""}` }),
+    fieldsNode,
+    locked ? el("span") : el("span", { class: "btns" },
+      flagged && item.source !== "vet" ? el("button", { class: "ghost", title: "I confirm this is correct", onclick: (e) => { e.stopPropagation(); setVet(item); item.review = "ok"; item.review_reason = null; markDirty(); renderReview(); } }, "✓") : null,
+      el("button", { class: "ghost", title: "Remove", onclick: (e) => { e.stopPropagation(); onRemove(); markDirty(); renderReview(); } }, "×"),
+    ),
+    flagged ? el("div", { class: "reason" }, "⚠ " + (item.review_reason || "check")) : null,
+  );
+  return row;
+}
+function textInput(obj, key, locked, placeholder, onEdit) {
+  return el("input", { value: obj[key] || "", placeholder, disabled: locked, oninput: (e) => { obj[key] = e.target.value || null; onEdit(); } });
+}
+
+function highlight(ids) {
+  document.querySelectorAll(".seg.hl").forEach((n) => n.classList.remove("hl"));
+  let first = null;
+  ids.forEach((id) => { const n = document.getElementById("seg-" + id); if (n) { n.classList.add("hl"); first = first || n; } });
+  if (first) first.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function renderReview() {
+  const host = document.getElementById("tab-body");
+  if (!host || state.tab !== "review") return;
+  const enc = state.enc, c = state.draft, locked = enc.status === "approved";
+  const left = el("div");
+
+  const pat = c.patient;
+  left.append(el("div", { class: "section" }, el("h4", {}, "Patient"),
+    el("div", { class: "patient" },
+      ...PATIENT_FIELDS.map(([k, label]) => el("div", {}, el("label", {}, label), textInput(pat, k, locked, "", markDirty))),
+      el("div", {}, el("label", {}, "Owner"), textInput(c, "owner_name", locked, "", markDirty)),
+    )));
+
+  const factSection = ([key, label, soap]) => {
+    const items = c[key];
+    return el("div", { class: "section" },
+      el("h4", {}, el("span", { class: "soap" }, soap), label),
+      ...items.map((item, i) => itemRow(item, () => items.splice(i, 1),
+        textInput(item, "text", locked, "", () => { setVet(item); markDirty(); }), locked)),
+      locked ? null : el("button", { class: "ghost add", onclick: () => { items.push({ text: "", source: "vet", review: "ok" }); markDirty(); renderReview(); } }, "+ Add"),
+    );
+  };
+  GROUPS.slice(0, 2).forEach((g) => left.append(factSection(g)));
+
+  left.append(el("div", { class: "section" }, el("h4", {}, el("span", { class: "soap" }, "O"), "Vitals"),
+    ...c.vitals.map((v, i) => itemRow(v, () => c.vitals.splice(i, 1),
+      el("div", { class: "grid-fields vitals-row" },
+        textInput(v, "name", locked, "e.g. temperature", () => { setVet(v); markDirty(); }),
+        textInput(v, "value", locked, "value", () => { setVet(v); markDirty(); }),
+        textInput(v, "unit", locked, "unit", () => { setVet(v); markDirty(); })), locked)),
+    locked ? null : el("button", { class: "ghost add", onclick: () => { c.vitals.push({ name: "", value: "", unit: null, source: "vet", review: "ok" }); markDirty(); renderReview(); } }, "+ Add"),
+  ));
+  GROUPS.slice(2, 5).forEach((g) => left.append(factSection(g)));
+
+  left.append(el("div", { class: "section" }, el("h4", {}, el("span", { class: "soap" }, "P"), "Medications"),
+    c.medications.length ? el("div", { class: "grid-fields med-row med-head" }, ...MED_FIELDS.map(([, l]) => el("span", {}, l))) : null,
+    ...c.medications.map((m, i) => itemRow(m, () => c.medications.splice(i, 1),
+      el("div", { class: "grid-fields med-row" }, ...MED_FIELDS.map(([k, l]) => textInput(m, k, locked, m[k] ? "" : "?", () => { setVet(m); markDirty(); }))), locked)),
+    locked ? null : el("button", { class: "ghost add", onclick: () => { c.medications.push({ name: "", source: "vet", review: "ok" }); markDirty(); renderReview(); } }, "+ Add medication"),
+  ));
+  GROUPS.slice(5).forEach((g) => left.append(factSection(g)));
+
+  left.append(el("div", { class: "section" }, el("h4", {}, "Missing or unclear"),
+    c.missing_information.length ? null : el("div", { class: "empty" }, "Nothing listed."),
+    ...c.missing_information.map((m, i) => el("div", { class: "item flagged" }, el("span", { class: "dot" }), el("span", { style: "padding-top:6px" }, m),
+      locked ? el("span") : el("button", { class: "ghost", title: "Resolved", onclick: () => { c.missing_information.splice(i, 1); markDirty(); renderReview(); } }, "×"))),
+  ));
+  if (!locked) left.append(approveBar());
+
+  const transcript = el("div", { class: "card transcript" }, el("h4", {}, "Transcript"),
+    ...enc.transcript.map((s) => el("div", { class: "seg", id: "seg-" + s.segment_id },
+      el("span", { class: "id" }, s.segment_id),
+      el("div", {}, el("div", { class: "sp" + (s.speaker.startsWith("VET") ? "" : " other") }, s.speaker), s.text))));
+  host.replaceChildren(el("div", { class: "review" }, left, transcript));
+}
+
+function approveBar() {
+  const flags = state.enc.open_flags.length;
+  const name = el("input", { id: "vet-name", placeholder: "Your name, e.g. Dr Shah", value: localStorageGet("vetName") });
+  const msg = el("span", { class: "msg" + (flags && !state.dirty ? " flag" : "") },
+    state.dirty ? "Unsaved changes. Save to re-check the record." : flags ? `${flags} item${flags > 1 ? "s" : ""} still to check before approval.` : "All items checked.");
+  const save = el("button", { disabled: !state.dirty, onclick: saveDraft }, "Save changes");
+  const approve = el("button", { class: "primary", disabled: state.dirty || flags > 0, onclick: async () => {
+    if (name.value.trim().length < 2) { name.focus(); return; }
+    localStorageSet("vetName", name.value.trim());
+    try { await api(`/encounters/${state.enc.id}/approve`, jsonOpts("POST", { vet_name: name.value.trim() })); state.tab = "summary"; await openEncounter(state.enc.id, true); }
+    catch (e) { msg.textContent = e.message; msg.className = "msg flag"; }
+  } }, "Approve record");
+  return el("div", { class: "approve-bar", id: "approve-bar" }, save, msg, el("span", { style: "margin-left:auto" }), name, approve);
+}
+async function saveDraft() {
+  try {
+    const saved = await api(`/encounters/${state.enc.id}/clinical`, jsonOpts("PUT", state.draft));
+    state.enc = saved; state.draft = structuredClone(saved.clinical); state.dirty = false;
+    renderEncounter(); loadList();
+  } catch (e) { alertInline(e.message); }
+}
+function alertInline(text) { const bar = document.getElementById("approve-bar"); if (bar) bar.querySelector(".msg").textContent = text; }
+function localStorageGet(k) { try { return localStorage.getItem("vetscribe." + k) || ""; } catch { return ""; } }
+function localStorageSet(k, v) { try { localStorage.setItem("vetscribe." + k, v); } catch { /* storage unavailable */ } }
+
+async function renderDocTab(kind) {
+  const host = document.getElementById("tab-body");
+  const enc = state.enc;
+  if (kind === "summary" && enc.status !== "approved") {
+    host.replaceChildren(el("div", { class: "banner info" }, "The pet-parent summary is created from the approved record. Review and approve the draft first."));
+    return;
+  }
+  const md = await api(`/encounters/${enc.id}/${kind}`);
+  host.replaceChildren(
+    el("div", { class: "doc-actions" },
+      el("button", { onclick: () => navigator.clipboard.writeText(md) }, "Copy as text"),
+      el("button", { onclick: () => window.print() }, "Print / save as PDF")),
+    el("div", { class: "card doc" }, renderMarkdown(md)),
+  );
+}
+
+function renderEncounter() {
+  const enc = state.enc, c = enc.clinical, p = c.patient;
+  const signal = [p.species, p.breed, p.age, p.sex, p.neuter_status].filter(Boolean).join(", ");
+  const head = el("div", { class: "enc-head" },
+    el("div", {},
+      el("h2", {}, p.name || enc.title || "Consultation"),
+      el("div", { class: "sub" }, statusChip(enc.status, enc.open_flags.length), signal ? el("span", {}, signal) : null, el("span", {}, fmtTime(enc.started_at || enc.received_at)),
+        el("span", { class: "chip" }, "via " + enc.intake),
+        enc.extracted_by ? el("span", { class: "chip", title: "Model that wrote the draft" }, enc.extracted_by.split(" @ ")[0]) : null,
+        enc.approved_by ? el("span", { class: "chip ok" }, "Approved by " + enc.approved_by) : null)),
+    el("div", { class: "actions" },
+      el("button", { class: "ghost", onclick: async (e) => {
+        if (e.target.dataset.armed !== "1") { e.target.dataset.armed = "1"; e.target.textContent = "Click again to delete"; return; }
+        await api(`/encounters/${enc.id}`, { method: "DELETE" }); renderNew();
+      } }, "Delete")),
+  );
+  const main = document.getElementById("main");
+
+  if (enc.status === "extracting") {
+    main.replaceChildren(head, el("div", { class: "banner info" }, el("span", { class: "spinner" }), "Reading the consultation and drafting the record…"));
+    return;
+  }
+  if (enc.status === "pending_extraction") {
+    main.replaceChildren(head,
+      el("div", { class: "banner" }, enc.extraction_error ? "The AI draft failed: " + enc.extraction_error : "No AI model is configured, so only the transcript was saved. Set LLM_* in .env and paste it again."),
+      el("div", { class: "card transcript", style: "position:static;max-height:none" }, el("h4", {}, "Transcript"),
+        ...enc.transcript.map((s) => el("div", { class: "seg" }, el("span", { class: "id" }, s.segment_id), el("div", {}, el("div", { class: "sp" }, s.speaker), s.text)))));
+    return;
+  }
+  const tabs = el("div", { class: "tabs" }, ...[["review", "Review"], ["soap", "SOAP note"], ["summary", "Pet-parent summary"]].map(([k, l]) =>
+    el("button", { class: state.tab === k ? "active" : "", onclick: () => {
+      if (state.dirty && k !== "review" && !confirm("You have unsaved changes. Leave without saving?")) return;
+      if (k !== "review") { state.draft = structuredClone(state.enc.clinical); state.dirty = false; }
+      state.tab = k; renderEncounter();
+    } }, l)));
+  main.replaceChildren(...[head,
+    enc.status === "approved" && state.tab === "review" ? el("div", { class: "banner info" }, "This record is approved and locked.") : null,
+    tabs, el("div", { id: "tab-body" })].filter(Boolean));
+  if (state.tab === "review") renderReview(); else renderDocTab(state.tab);
+}
+
+document.getElementById("new-btn").addEventListener("click", renderNew);
+(async () => { await loadHealth(); await loadList(); renderNew(); })();
+</script>
+</body>
+</html>

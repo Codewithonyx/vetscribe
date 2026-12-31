@@ -1,0 +1,36 @@
+{
+  "patient": {"name": "Bruno", "species": "dog", "breed": "Labrador", "age": "4 years", "sex": "male", "neuter_status": "intact"},
+  "owner_name": null,
+  "presenting_complaint": [
+    {"text": "Vomiting three times since last night", "source": "consultation", "evidence": {"segment_ids": ["S2"], "quote": "kal raat se teen baar ulti ki hai"}},
+    {"text": "Not eating (inappetence)", "source": "consultation", "evidence": {"segment_ids": ["S2"]}}
+  ],
+  "history": [
+    {"text": "Ate chicken bones at a party on Sunday", "source": "consultation", "evidence": {"segment_ids": ["S4"]}}
+  ],
+  "exam_findings": [
+    {"text": "Mild pain on cranial abdominal palpation", "source": "consultation", "evidence": {"segment_ids": ["S5"]}},
+    {"text": "Mucous membranes pink", "source": "consultation", "evidence": {"segment_ids": ["S5"]}}
+  ],
+  "vitals": [
+    {"name": "temperature", "value": "39.4", "unit": "C", "source": "consultation", "evidence": {"segment_ids": ["S5"]}},
+    {"name": "heart_rate", "value": "110", "unit": "bpm", "source": "consultation", "evidence": {"segment_ids": ["S5"]}}
+  ],
+  "assessment": [
+    {"text": "Suspected gastritis; foreign body to be ruled out", "source": "consultation", "evidence": {"segment_ids": ["S6"]}}
+  ],
+  "diagnostics_planned": [
+    {"text": "Abdominal radiograph", "source": "consultation", "evidence": {"segment_ids": ["S6"]}}
+  ],
+  "medications": [
+    {"name": "Ondansetron", "dose": "0.5", "dose_unit": "mg/kg", "route": "IV", "frequency": "once, in clinic", "duration": "single dose", "source": "consultation", "evidence": {"segment_ids": ["S7"]}},
+    {"name": "Pantoprazole", "dose": "20", "dose_unit": "mg", "route": "PO", "frequency": "once daily", "duration": null, "source": "consultation", "evidence": {"segment_ids": ["S7"]}}
+  ],
+  "owner_instructions": [
+    {"text": "Bland diet: boiled rice and boneless chicken, small frequent meals", "source": "consultation", "evidence": {"segment_ids": ["S8"]}}
+  ],
+  "follow_up": [
+    {"text": "Recheck tomorrow", "source": "consultation", "evidence": {"segment_ids": ["S8"]}}
+  ],
+  "missing_information": ["Body weight not recorded"]
+}

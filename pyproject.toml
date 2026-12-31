@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vetscribe"
+version = "0.1.0"
+description = "Veterinary clinical documentation (SOAP notes) from Omi conversations"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Deneb Shah" }]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "pydantic>=2.6",
+  "httpx>=0.27",
+  "python-dotenv>=1.0",
+  "python-multipart>=0.0.9",
+  "tzdata>=2024.1",  # time zone data on Windows
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["vetscribe", "vetscribe.demo"]
+
+[tool.setuptools.package-data]
+vetscribe = ["static/*"]
+"vetscribe.demo" = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
